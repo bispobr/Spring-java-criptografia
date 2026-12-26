@@ -28,11 +28,11 @@ public class DadosSensivel {
     private Long id;
 
     @Convert(converter = CriptografiacConversao.class)
-    @Column(name = "usuario_documento", nullable = false)
+    @Column(name = "usuario_documento", nullable = false, length = 512)
     private String usuarioDocumento;
 
     @Convert(converter = CriptografiacConversao.class)
-    @Column(name = "credito_card_token", nullable = false)
+    @Column(name = "credito_card_token", nullable = false, length = 512)
     private String creditoCardToken;
 
     @Column(name = "valor_credito", nullable = false, precision = 19, scale = 2)
