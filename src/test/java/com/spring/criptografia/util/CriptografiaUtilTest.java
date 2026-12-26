@@ -18,7 +18,6 @@ class CriptografiaUtilTest {
     @Test
     void deveCriptografarEDescriptografarTexto() {
         String original = "documento sensível çã";
-
         String criptografado = criptografiaUtil.encripitar(original);
 
         assertNotEquals(original, criptografado);
@@ -39,9 +38,10 @@ class CriptografiaUtilTest {
     @Test
     void deveRejeitarConteudoAdulterado() {
         String criptografado = criptografiaUtil.encripitar("conteúdo protegido");
-        char replacement = criptografado.charAt(criptografado.length() - 2) == 'A' ? 'B' : 'A';
-        String adulterado = criptografado.substring(0, criptografado.length() - 2)
-                + replacement + criptografado.substring(criptografado.length() - 1);
+        int position = criptografado.length() - 3;
+        char replacement = criptografado.charAt(position) == 'A' ? 'B' : 'A';
+        String adulterado = criptografado.substring(0, position) + replacement
+                + criptografado.substring(position + 1);
 
         assertThrows(IllegalArgumentException.class,
                 () -> criptografiaUtil.descriptografar(adulterado));

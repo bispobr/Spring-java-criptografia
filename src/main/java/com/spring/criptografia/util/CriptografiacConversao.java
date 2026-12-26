@@ -2,7 +2,9 @@ package com.spring.criptografia.util;
 
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
+import org.springframework.stereotype.Component;
 
+@Component
 @Converter
 public class CriptografiacConversao implements AttributeConverter<String, String> {
 
