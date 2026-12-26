@@ -60,6 +60,12 @@ class DadosSensivelControllerTest {
     }
 
     @Test
+    void listarPorId_NaoEncontrado_DeveRetornar404() throws Exception {
+        when(service.buscaPorID(99L)).thenReturn(ResponseEntity.notFound().build());
+        mockMvc.perform(get("/dados-sensivel/99")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void criar_DeveRetornar201() throws Exception {
         RequisicaoDadosDTO requisicao = new RequisicaoDadosDTO("123", "tok", new BigDecimal("10.25"));
         when(service.Salvar(any())).thenReturn(
@@ -84,8 +90,24 @@ class DadosSensivelControllerTest {
     }
 
     @Test
+    void atualizar_NaoEncontrado_DeveRetornar404() throws Exception {
+        RequisicaoDadosDTO requisicao = new RequisicaoDadosDTO("123", "tok", new BigDecimal("20.50"));
+        when(service.AtualizarDados(99L, requisicao)).thenReturn(ResponseEntity.notFound().build());
+        mockMvc.perform(put("/dados-sensivel/99")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requisicao)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void excluir_DeveRetornar200() throws Exception {
         when(service.excluirById(1L)).thenReturn(ResponseEntity.ok().build());
         mockMvc.perform(delete("/dados-sensivel/1")).andExpect(status().isOk());
+    }
+
+    @Test
+    void excluir_NaoEncontrado_DeveRetornar404() throws Exception {
+        when(service.excluirById(99L)).thenReturn(ResponseEntity.notFound().build());
+        mockMvc.perform(delete("/dados-sensivel/99")).andExpect(status().isNotFound());
     }
 }

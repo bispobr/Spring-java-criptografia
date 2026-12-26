@@ -63,7 +63,7 @@ cd Spring-java-criptografia
 Configure a chave conforme a seção anterior e execute com Maven:
 
 ```bash
-./mvnw spring-boot:run
+bash ./mvnw spring-boot:run
 ```
 
 No Windows:
@@ -104,7 +104,7 @@ O console do H2 está disponível em `http://localhost:8080/h2-console`.
 Gere o artefato e a imagem:
 
 ```bash
-./mvnw clean package
+bash ./mvnw clean package
 docker build -t criptografia .
 ```
 
@@ -119,7 +119,7 @@ docker run -p 8080:8080 -e APP_CRYPTO_KEY="$APP_CRYPTO_KEY" criptografia
 Execute os testes com:
 
 ```bash
-./mvnw test
+bash ./mvnw test
 ```
 
 ## Status
