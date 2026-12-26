@@ -1,5 +1,6 @@
 package com.spring.criptografia.exception;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,21 +15,20 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Slf4j
 @RestControllerAdvice
 public class ControleDeExcecao {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> MetodosEntradaInvalidaException(MethodArgumentNotValidException ex) {
-        Map<String, String> errors = ex.getBindingResult()
-                .getFieldErrors()
+    public ResponseEntity<Map<String, String>> metodosEntradaInvalidaException(MethodArgumentNotValidException ex) {
+        Map<String, String> errors = ex.getBindingResult().getFieldErrors()
                 .stream()
                 .collect(Collectors.toMap(
                         error -> error.getField(),
                         error -> error.getDefaultMessage(),
                         (msg1, msg2) -> msg1
                 ));
-
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
+        return ResponseEntity.badRequest().body(errors);
     }
 
     @ExceptionHandler(BindException.class)
@@ -40,22 +40,20 @@ public class ControleDeExcecao {
                         error -> error.getDefaultMessage(),
                         (msg1, msg2) -> msg1
                 ));
-
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
+        return ResponseEntity.badRequest().body(errors);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex, WebRequest request) {
-
         Map<String, Object> body = new HashMap<>();
         body.put("error", "Requisição JSON malformada");
-
         return new ResponseEntity<>(body, new HttpHeaders(), HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<String> handleOutrasExceptions(Exception ex) {
+    public ResponseEntity<Map<String, String>> handleOutrasExceptions(Exception ex) {
+        log.error("Erro não tratado ao processar a requisição.", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body("Erro inesperado: " + ex.getMessage());
+                .body(Map.of("error", "Erro interno ao processar a requisição."));
     }
 }

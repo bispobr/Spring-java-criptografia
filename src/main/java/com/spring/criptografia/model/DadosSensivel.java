@@ -1,12 +1,19 @@
 package com.spring.criptografia.model;
 
 import com.spring.criptografia.util.CriptografiacConversao;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.springframework.boot.autoconfigure.web.WebProperties;
+
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "Tb_dados_sensivel")
@@ -21,14 +28,13 @@ public class DadosSensivel {
     private Long id;
 
     @Convert(converter = CriptografiacConversao.class)
-    @Column(name = "usuario_documento",nullable = false)
+    @Column(name = "usuario_documento", nullable = false)
     private String usuarioDocumento;
 
     @Convert(converter = CriptografiacConversao.class)
-    @Column(name = "credito_card_token",nullable = false)
+    @Column(name = "credito_card_token", nullable = false)
     private String creditoCardToken;
 
-    @Column(name = "valor_credito",nullable = false)
-    private long valor;
-
+    @Column(name = "valor_credito", nullable = false, precision = 19, scale = 2)
+    private BigDecimal valor;
 }
