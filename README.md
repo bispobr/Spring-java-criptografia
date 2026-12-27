@@ -1,14 +1,11 @@
 # Spring Java - Criptografia
 
-API REST desenvolvida com Java e Spring Boot para trabalhar com dados sensíveis, aplicando criptografia durante a persistência das informações.
+API REST didática desenvolvida com Java e Spring Boot para demonstrar persistência de dados e criptografia de campos sensíveis.
 
 ## Funcionalidades
 
-* Cadastro de dados sensíveis
-* Consulta de dados sensíveis por identificador
-* Atualização de dados sensíveis
-* Exclusão de dados sensíveis
-* Criptografia de informações sensíveis
+* Cadastro, consulta, atualização e exclusão de dados sensíveis
+* Criptografia autenticada de campos sensíveis durante a persistência
 * Documentação da API com Swagger/OpenAPI
 * Monitoramento com Spring Boot Actuator
 * Métricas da aplicação
@@ -17,9 +14,9 @@ API REST desenvolvida com Java e Spring Boot para trabalhar com dados sensíveis
 
 * Java 21
 * Spring Boot
-* Spring Web
-* Spring Data JPA
+* Spring Web e Spring Data JPA
 * H2 Database
+* Flyway
 * Spring Boot Actuator
 * Springdoc OpenAPI
 * Maven
@@ -28,24 +25,31 @@ API REST desenvolvida com Java e Spring Boot para trabalhar com dados sensíveis
 ## Requisitos
 
 * Java 21
-* Maven
+* Maven (ou Maven Wrapper)
+* OpenSSL para gerar a chave de criptografia
 * Docker (opcional)
 
 ## Configuração
 
-A aplicação utiliza H2 Database em memória para persistência durante a execução.
+A aplicação utiliza H2 Database em memória. Os campos sensíveis são protegidos com AES-GCM e dependem de uma chave externa, fornecida pela variável de ambiente `APP_CRYPTO_KEY`.
+
+Gere uma chave AES-256 em Base64:
+
+```bash
+export APP_CRYPTO_KEY="$(openssl rand -base64 32)"
+```
+
+Mantenha o mesmo valor da chave entre reinicializações quando precisar descriptografar dados persistidos. Não versione, publique ou registre essa chave em arquivos do projeto ou logs. A aplicação não inicia se a chave estiver ausente ou inválida.
 
 Principais configurações:
 
-| Propriedade                                 | Descrição                               |
-| ------------------------------------------- | --------------------------------------- |
-| `spring.datasource.url`                     | URL do banco H2 em memória              |
-| `spring.datasource.username`                | Usuário utilizado para conexão com o H2 |
-| `spring.datasource.password`                | Senha utilizada para conexão com o H2   |
-| `spring.h2.console.enable`                  | Habilita o console do H2                |
-| `spring.h2.console.path`                    | Caminho do console do H2                |
-| `spring.jpa.hibernate.ddl-auto`             | Estratégia de atualização do schema     |
-| `management.endpoints.web.exposure.include` | Endpoints do Actuator expostos          |
+| Propriedade | Descrição |
+| --- | --- |
+| `spring.datasource.url` | URL do banco H2 em memória |
+| `spring.h2.console.enabled` | Habilita o console do H2 |
+| `spring.h2.console.path` | Caminho do console do H2 |
+| `spring.jpa.hibernate.ddl-auto` | Estratégia de atualização do schema |
+| `APP_CRYPTO_KEY` | Chave AES-256 em Base64, fornecida externamente |
 
 ## Executando o projeto
 
@@ -56,10 +60,10 @@ git clone https://github.com/bispobr/Spring-java-criptografia.git
 cd Spring-java-criptografia
 ```
 
-Execute com Maven:
+Configure a chave conforme a seção anterior e execute com Maven:
 
 ```bash
-./mvnw spring-boot:run
+bash ./mvnw spring-boot:run
 ```
 
 No Windows:
@@ -68,92 +72,46 @@ No Windows:
 mvnw.cmd spring-boot:run
 ```
 
-A API estará disponível em:
-
-```text
-http://localhost:8080
-```
+A API estará disponível em `http://localhost:8080`.
 
 ## API
 
-### Cadastrar dados sensíveis
+| Operação | Endpoint |
+| --- | --- |
+| Cadastrar dados sensíveis | `POST /dados-sensivel` |
+| Listar dados | `GET /dados-sensivel` |
+| Consultar por identificador | `GET /dados-sensivel/{id}` |
+| Atualizar dados | `PUT /dados-sensivel/{id}` |
+| Excluir dados | `DELETE /dados-sensivel/{id}` |
 
-```http
-POST /dados-sensivel
-Content-Type: application/json
-```
-
-### Consultar dados por ID
-
-```http
-GET /dados-sensivel/{id}
-```
-
-### Atualizar dados sensíveis
-
-```http
-PUT /dados-sensivel/{id}
-Content-Type: application/json
-```
-
-### Excluir dados sensíveis
-
-```http
-DELETE /dados-sensivel/{id}
-```
-
-Os detalhes dos contratos de entrada e saída podem ser consultados na documentação OpenAPI da aplicação.
+Os detalhes dos contratos de entrada e saída podem ser consultados na documentação OpenAPI.
 
 ## Swagger / OpenAPI
 
-Com a aplicação em execução:
-
-```text
-http://localhost:8080/swagger-ui/index.html
-```
-
-A documentação também pode ser consultada através da integração do Swagger com o Actuator.
+Com a aplicação em execução, acesse `http://localhost:8080/swagger-ui/index.html`.
 
 ## H2 Console
 
-O console do H2 está disponível em:
-
-```text
-http://localhost:8080/h2-console
-```
+O console do H2 está disponível em `http://localhost:8080/h2-console`.
 
 ## Actuator
 
-Endpoint de saúde:
-
-```text
-http://localhost:8080/actuator/health
-```
-
-Endpoint de métricas:
-
-```text
-http://localhost:8080/actuator/metrics
-```
+* Saúde: `http://localhost:8080/actuator/health`
+* Métricas: `http://localhost:8080/actuator/metrics`
 
 ## Docker
 
-Para gerar o artefato da aplicação:
+Gere o artefato e a imagem:
 
 ```bash
-mvn clean package
-```
-
-Para gerar a imagem Docker:
-
-```bash
+bash ./mvnw clean package
 docker build -t criptografia .
 ```
 
-Para executar o container:
+Execute o container repassando a chave por variável de ambiente:
 
 ```bash
-docker run -p 8080:8080 criptografia
+docker run -p 8080:8080 -e APP_CRYPTO_KEY="$APP_CRYPTO_KEY" criptografia
 ```
 
 ## Testes
@@ -161,9 +119,9 @@ docker run -p 8080:8080 criptografia
 Execute os testes com:
 
 ```bash
-mvn test
+bash ./mvnw test
 ```
 
 ## Status
 
-Projeto de estudo desenvolvido para praticar desenvolvimento de APIs REST com Spring Boot, persistência com JPA/H2, tratamento de dados sensíveis e integração com recursos de monitoramento da aplicação.
+Projeto de estudo para praticar APIs REST com Spring Boot, persistência com JPA/H2 e criptografia autenticada de dados. Não oferece autenticação ou autorização e não deve ser utilizado como serviço de produção sem controles adicionais de segurança.

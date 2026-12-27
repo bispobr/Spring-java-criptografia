@@ -1,58 +1,88 @@
 package com.spring.criptografia.util;
 
-import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 import javax.crypto.Cipher;
-import javax.crypto.KeyGenerator;
-import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
+import java.util.Arrays;
 import java.util.Base64;
 
-@Slf4j
+@Component
 public class CriptografiaUtil {
 
-    private static final String ALGORITIMO = "AES";
-    private static final SecretKey CHAVE_SECRETA = geradorChave();
+    private static final String ALGORITHM = "AES";
+    private static final String TRANSFORMATION = "AES/GCM/NoPadding";
+    private static final String FORMAT_VERSION = "v1:";
+    private static final int KEY_LENGTH_BYTES = 32;
+    private static final int NONCE_LENGTH_BYTES = 12;
+    private static final int TAG_LENGTH_BITS = 128;
 
-    private static SecretKey geradorChave(){
+    private final SecretKeySpec secretKey;
+    private final SecureRandom secureRandom = new SecureRandom();
+
+    public CriptografiaUtil(@Value("${app.crypto.key}") String encodedKey) {
         try {
-            KeyGenerator chavegerador = KeyGenerator.getInstance(ALGORITIMO);
-            chavegerador.init(128);
-            log.info("Chave gerada com Sucesso");
-            return chavegerador.generateKey();
-        } catch (Exception e) {
-            log.error("Erro ao gerar chave encriptada");
-            throw new RuntimeException("falha ao gerar chave encriptada",e);
+            byte[] keyBytes = Base64.getDecoder().decode(encodedKey);
+            if (keyBytes.length != KEY_LENGTH_BYTES) {
+                throw new IllegalArgumentException("A chave de criptografia deve conter 256 bits.");
+            }
+            this.secretKey = new SecretKeySpec(keyBytes, ALGORITHM);
+            Arrays.fill(keyBytes, (byte) 0);
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException(
+                    "A configuração app.crypto.key deve conter uma chave AES-256 válida em Base64.", exception);
         }
     }
 
-    public static String encripitar(final String dados){
+    public String encripitar(String dados) {
+        if (dados == null) {
+            return null;
+        }
+
+        byte[] nonce = new byte[NONCE_LENGTH_BYTES];
+        secureRandom.nextBytes(nonce);
+
         try {
-            Cipher cipher = Cipher.getInstance(ALGORITIMO);
-            cipher.init(Cipher.ENCRYPT_MODE,CHAVE_SECRETA);
-            byte[] bytesencriptados = cipher.doFinal(dados.getBytes());
-            log.info("dados encriptados com Sucesso");
-            return Base64.getEncoder().encodeToString(bytesencriptados);
+            Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+            cipher.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(TAG_LENGTH_BITS, nonce));
+            byte[] encrypted = cipher.doFinal(dados.getBytes(StandardCharsets.UTF_8));
 
-
-        } catch (Exception e) {
-            log.error("Erro ao encriptar dados");
-            throw new RuntimeException("falha ao encriptar os dados",e);
+            byte[] payload = new byte[nonce.length + encrypted.length];
+            System.arraycopy(nonce, 0, payload, 0, nonce.length);
+            System.arraycopy(encrypted, 0, payload, nonce.length, encrypted.length);
+            return FORMAT_VERSION + Base64.getEncoder().encodeToString(payload);
+        } catch (GeneralSecurityException exception) {
+            throw new IllegalStateException("Falha ao criptografar os dados.", exception);
         }
     }
 
-    public  static String descriptografar (final String dadosEncriptador){
-        try {
-            Cipher cipher = Cipher.getInstance(ALGORITIMO);
-            cipher.init(Cipher.DECRYPT_MODE,CHAVE_SECRETA);
-            byte[] decodificarBytes = Base64.getDecoder().decode(dadosEncriptador);
-            byte[] bytesDecodificados = cipher.doFinal(decodificarBytes);
-            log.info("dados descriptados com Sucesso");
-            return  new String(bytesDecodificados);
-        } catch (Exception e) {
-            log.error("Erro ao descriptografar dados");
-            throw new RuntimeException("Falha ao descriptografar dados",e);
+    public String descriptografar(String dadosCriptografados) {
+        if (dadosCriptografados == null) {
+            return null;
+        }
+        if (!dadosCriptografados.startsWith(FORMAT_VERSION)) {
+            throw new IllegalArgumentException("Formato de dado criptografado não suportado.");
         }
 
-    }
+        try {
+            byte[] payload = Base64.getDecoder().decode(dadosCriptografados.substring(FORMAT_VERSION.length()));
+            if (payload.length <= NONCE_LENGTH_BYTES) {
+                throw new IllegalArgumentException("Conteúdo criptografado inválido.");
+            }
 
+            byte[] nonce = Arrays.copyOfRange(payload, 0, NONCE_LENGTH_BYTES);
+            byte[] encrypted = Arrays.copyOfRange(payload, NONCE_LENGTH_BYTES, payload.length);
+
+            Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+            cipher.init(Cipher.DECRYPT_MODE, secretKey, new GCMParameterSpec(TAG_LENGTH_BITS, nonce));
+            return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
+        } catch (GeneralSecurityException | IllegalArgumentException exception) {
+            throw new IllegalArgumentException("Não foi possível autenticar ou descriptografar os dados.", exception);
+        }
+    }
 }

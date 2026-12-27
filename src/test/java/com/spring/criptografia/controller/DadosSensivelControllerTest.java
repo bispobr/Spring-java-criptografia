@@ -4,138 +4,110 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.spring.criptografia.dto.RequisicaoDadosDTO;
 import com.spring.criptografia.dto.ResponseDTO;
 import com.spring.criptografia.service.DadosSensivelService;
-import jakarta.persistence.EntityNotFoundException;
-import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-
+import java.math.BigDecimal;
 import java.util.List;
 
-
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
 class DadosSensivelControllerTest {
 
     @Mock
-    private DadosSensivelService dadosSensivelService;
-
+    private DadosSensivelService service;
 
     @InjectMocks
-    private DadosSensivelController dadosSensivelController;
-    private ObjectMapper objectMapper = new ObjectMapper();
+    private DadosSensivelController controller;
 
-    @Autowired
-    MockMvc mockMvc;
-
+    private MockMvc mockMvc;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
     void setup() {
-        mockMvc = MockMvcBuilders.standaloneSetup(dadosSensivelController).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
     @Test
     void listarTodos_DeveRetornar200ComLista() throws Exception {
-        List<ResponseDTO> lista = List.of(new ResponseDTO(1L, "123", "tok", 10));
-        when(dadosSensivelService.BuscaTodos()).thenReturn(lista);
-
+        when(service.BuscaTodos()).thenReturn(List.of(
+                new ResponseDTO(1L, "123", "tok", new BigDecimal("10.00"))));
         mockMvc.perform(get("/dados-sensivel"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1L));
+                .andExpect(jsonPath("$[0].id").value(1L))
+                .andExpect(jsonPath("$[0].valor").value(10.00));
     }
 
     @Test
-    void listarPorId_Encontrado_DeveRetornar200() throws Exception {
-        Long id = 1L;
-        ResponseDTO dto = new ResponseDTO(id, "123", "tok", 10);
-        when(dadosSensivelService.buscaPorID(id)).thenReturn(ResponseEntity.ok(dto));
-
-        mockMvc.perform(get("/dados-sensivel/{id}", id))
+    void listarPorId_DeveRetornar200() throws Exception {
+        when(service.buscaPorID(1L)).thenReturn(ResponseEntity.ok(
+                new ResponseDTO(1L, "123", "tok", new BigDecimal("10.00"))));
+        mockMvc.perform(get("/dados-sensivel/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(id));
-    }
-
-    @Test
-    void listarPorId_NaoEncontrado_DeveRetornar404() throws Exception {
-        when(dadosSensivelService.buscaPorID(99L)).thenReturn(ResponseEntity.notFound().build());
-
-        mockMvc.perform(get("/dados-sensivel/{id}", 99L))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void criar_DeveRetornar201ComDadosSalvos() throws Exception {
-        RequisicaoDadosDTO requisicao = new RequisicaoDadosDTO("123", "tok", 10);
-        ResponseDTO resposta = new ResponseDTO(1L, "123", "tok", 10);
-
-        when(dadosSensivelService.Salvar(any())).thenReturn(resposta);
-
-        mockMvc.perform(post("/dados-sensivel")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(requisicao)))
-                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1L));
     }
 
     @Test
-    void atualizarDados_Encontrado_DeveRetornar200() throws Exception {
-        Long id = 1L;
-        RequisicaoDadosDTO dto = new RequisicaoDadosDTO("abc", "tok", 10);
-        ResponseDTO resposta = new ResponseDTO(id, "abc", "tok", 10);
+    void listarPorId_NaoEncontrado_DeveRetornar404() throws Exception {
+        when(service.buscaPorID(99L)).thenReturn(ResponseEntity.notFound().build());
+        mockMvc.perform(get("/dados-sensivel/99")).andExpect(status().isNotFound());
+    }
 
-        when(dadosSensivelService.AtualizarDados(id, dto)).thenReturn(ResponseEntity.ok(resposta));
-
-        mockMvc.perform(put("/dados-sensivel/{id}", id)
+    @Test
+    void criar_DeveRetornar201() throws Exception {
+        RequisicaoDadosDTO requisicao = new RequisicaoDadosDTO("123", "tok", new BigDecimal("10.25"));
+        when(service.Salvar(any())).thenReturn(
+                new ResponseDTO(1L, "123", "tok", new BigDecimal("10.25")));
+        mockMvc.perform(post("/dados-sensivel")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(dto)))
+                        .content(objectMapper.writeValueAsString(requisicao)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.valor").value(10.25));
+    }
+
+    @Test
+    void atualizar_DeveRetornar200() throws Exception {
+        RequisicaoDadosDTO requisicao = new RequisicaoDadosDTO("123", "tok", new BigDecimal("20.50"));
+        when(service.AtualizarDados(1L, requisicao)).thenReturn(ResponseEntity.ok(
+                new ResponseDTO(1L, "123", "tok", new BigDecimal("20.50"))));
+        mockMvc.perform(put("/dados-sensivel/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requisicao)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.usuarioDocumento").value("abc"));
+                .andExpect(jsonPath("$.valor").value(20.50));
     }
 
     @Test
-    void atualizarDados_NaoEncontrado_DeveRetornar404() throws Exception {
-        RequisicaoDadosDTO dto = new RequisicaoDadosDTO("abc", "tok", 10);
-
-        when(dadosSensivelService.AtualizarDados(99L, dto))
-                .thenReturn(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
-
-        mockMvc.perform(put("/dados-sensivel/{id}", 99L)
+    void atualizar_NaoEncontrado_DeveRetornar404() throws Exception {
+        RequisicaoDadosDTO requisicao = new RequisicaoDadosDTO("123", "tok", new BigDecimal("20.50"));
+        when(service.AtualizarDados(99L, requisicao)).thenReturn(ResponseEntity.notFound().build());
+        mockMvc.perform(put("/dados-sensivel/99")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(dto)))
+                        .content(objectMapper.writeValueAsString(requisicao)))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    void delete_Encontrado_DeveRetornar200() throws Exception {
-        when(dadosSensivelService.excluirById(1L)).thenReturn(ResponseEntity.ok().build());
-
-        mockMvc.perform(delete("/dados-sensivel/1"))
-                .andExpect(status().isOk());
+    void excluir_DeveRetornar200() throws Exception {
+        when(service.excluirById(1L)).thenReturn(ResponseEntity.ok().build());
+        mockMvc.perform(delete("/dados-sensivel/1")).andExpect(status().isOk());
     }
 
     @Test
-    void delete_NaoEncontrado_DeveRetornar404() throws Exception {
-        when(dadosSensivelService.excluirById(99L)).thenReturn(ResponseEntity.notFound().build());
-
-        mockMvc.perform(delete("/dados-sensivel/99"))
-                .andExpect(status().isNotFound());
+    void excluir_NaoEncontrado_DeveRetornar404() throws Exception {
+        when(service.excluirById(99L)).thenReturn(ResponseEntity.notFound().build());
+        mockMvc.perform(delete("/dados-sensivel/99")).andExpect(status().isNotFound());
     }
-
-
 }

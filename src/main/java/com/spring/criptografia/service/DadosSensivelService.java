@@ -27,63 +27,56 @@ public class DadosSensivelService {
     @Autowired
     DadosSensivelMapper mapper;
 
-    public List<ResponseDTO> BuscaTodos(){
+    public List<ResponseDTO> BuscaTodos() {
         log.info("Listando todos os dados");
-        List<DadosSensivel> dados = dadosSensivelRepositoty.findAll();
-        return mapper.paraResponseList(dados);
+        return mapper.paraResponseList(dadosSensivelRepositoty.findAll());
     }
+
     @Cacheable(value = "dados", key = "#id")
-    public ResponseEntity<ResponseDTO> buscaPorID(Long id){
+    public ResponseEntity<ResponseDTO> buscaPorID(Long id) {
         Optional<DadosSensivel> busca = dadosSensivelRepositoty.findById(id);
-        if (busca.isPresent()){
+        if (busca.isPresent()) {
             DadosSensivel dados = busca.get();
-            log.info("dados encontrado");
+            log.info("Dados encontrados");
             return ResponseEntity.ok(mapper.paraResposeDTO(dados));
-        } else {
-            log.info("Produto não encontrado");
-            return ResponseEntity.notFound().build();
         }
+        log.info("Dados não encontrados");
+        return ResponseEntity.notFound().build();
     }
 
-
-
-    public ResponseDTO Salvar (RequisicaoDadosDTO data){
+    public ResponseDTO Salvar(RequisicaoDadosDTO data) {
         DadosSensivel dados = mapper.paraDadosSensivel(data);
-        log.info("salvando dados Sensíveis");
-        DadosSensivel DadosSalvo = dadosSensivelRepositoty.save(dados);
-        return mapper.paraResposeDTO(dados);
+        log.info("Salvando dados sensíveis");
+        DadosSensivel dadosSalvos = dadosSensivelRepositoty.save(dados);
+        return mapper.paraResposeDTO(dadosSalvos);
     }
 
     @Transactional
     @CachePut(value = "dados", key = "#id")
-    public ResponseEntity<ResponseDTO> AtualizarDados(Long id, RequisicaoDadosDTO requisicao){
+    public ResponseEntity<ResponseDTO> AtualizarDados(Long id, RequisicaoDadosDTO requisicao) {
         Optional<DadosSensivel> busca = dadosSensivelRepositoty.findById(id);
         if (busca.isPresent()) {
-            DadosSensivel dadosAtualizado = busca.get();
-            dadosAtualizado.setUsuarioDocumento(requisicao.usuarioDocumento());
-            dadosAtualizado.setCreditoCardToken(requisicao.creditoCardToken());
-            dadosAtualizado.setValor(requisicao.valor());
-            dadosAtualizado.setId(id);
-            log.info("dados id: " + dadosAtualizado.getId() +" atualizado com sucesso");
-            return ResponseEntity.ok(mapper.paraResposeDTO(dadosAtualizado));
-        } else {
-            log.info("Produto: " + id +" Não encontrado na base de dados");
-            return ResponseEntity.notFound().build();
+            DadosSensivel dadosAtualizados = busca.get();
+            dadosAtualizados.setUsuarioDocumento(requisicao.usuarioDocumento());
+            dadosAtualizados.setCreditoCardToken(requisicao.creditoCardToken());
+            dadosAtualizados.setValor(requisicao.valor());
+            log.info("Dados de id {} atualizados com sucesso", id);
+            return ResponseEntity.ok(mapper.paraResposeDTO(dadosAtualizados));
         }
+        log.info("Dados de id {} não encontrados", id);
+        return ResponseEntity.notFound().build();
     }
 
     @Transactional
     @CacheEvict(value = "dados", key = "#id")
-    public ResponseEntity excluirById(Long id){
-        Optional<DadosSensivel> optionalDadosSensivel = dadosSensivelRepositoty.findById(id);
-        if (optionalDadosSensivel.isPresent()) {
-            DadosSensivel dados = optionalDadosSensivel.get();
-            dadosSensivelRepositoty.deleteById(dados.getId());
-            log.info("Produto: "+ id +" removido com sucesso");
+    public ResponseEntity<Void> excluirById(Long id) {
+        Optional<DadosSensivel> dados = dadosSensivelRepositoty.findById(id);
+        if (dados.isPresent()) {
+            dadosSensivelRepositoty.deleteById(id);
+            log.info("Dados de id {} removidos com sucesso", id);
             return ResponseEntity.ok().build();
-        } else {
-            log.info("Produto id: " + id +" Não encontrado no banco de dados");
-            return ResponseEntity.notFound().build();
         }
+        log.info("Dados de id {} não encontrados", id);
+        return ResponseEntity.notFound().build();
     }
 }

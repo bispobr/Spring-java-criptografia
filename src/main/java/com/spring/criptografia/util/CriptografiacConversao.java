@@ -1,21 +1,26 @@
 package com.spring.criptografia.util;
 
 import jakarta.persistence.AttributeConverter;
-import jakarta.persistence.Convert;
-import lombok.extern.slf4j.Slf4j;
+import jakarta.persistence.Converter;
+import org.springframework.stereotype.Component;
 
-@Slf4j
-@Convert
-public class CriptografiacConversao implements AttributeConverter <String,String> {
-    @Override
-    public String convertToDatabaseColumn(String atributos) {
-        log.info("Encriptando dados");
-        return CriptografiaUtil.encripitar(atributos);
+@Component
+@Converter
+public class CriptografiacConversao implements AttributeConverter<String, String> {
+
+    private final CriptografiaUtil criptografiaUtil;
+
+    public CriptografiacConversao(CriptografiaUtil criptografiaUtil) {
+        this.criptografiaUtil = criptografiaUtil;
     }
 
     @Override
-    public String convertToEntityAttribute(String dadosBD) {
-        log.info("Decrepitando dados");
-        return CriptografiaUtil.descriptografar(dadosBD);
+    public String convertToDatabaseColumn(String atributo) {
+        return criptografiaUtil.encripitar(atributo);
+    }
+
+    @Override
+    public String convertToEntityAttribute(String dadoCriptografado) {
+        return criptografiaUtil.descriptografar(dadoCriptografado);
     }
 }
