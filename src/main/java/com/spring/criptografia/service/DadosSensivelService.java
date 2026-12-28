@@ -8,11 +8,14 @@ import com.spring.criptografia.repository.DadosSensivelRepositoty;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +29,9 @@ public class DadosSensivelService {
 
     @Autowired
     DadosSensivelMapper mapper;
+
+    @Autowired
+    private CacheManager cacheManager;
 
     public List<ResponseDTO> BuscaTodos() {
         log.info("Listando todos os dados");
@@ -68,11 +74,19 @@ public class DadosSensivelService {
     }
 
     @Transactional
-    @CacheEvict(value = "dados", key = "#id")
     public ResponseEntity<Void> excluirById(Long id) {
         Optional<DadosSensivel> dados = dadosSensivelRepositoty.findById(id);
         if (dados.isPresent()) {
             dadosSensivelRepositoty.deleteById(id);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    Cache cache = cacheManager.getCache("dados");
+                    if (cache != null) {
+                        cache.evict(id);
+                    }
+                }
+            });
             log.info("Dados de id {} removidos com sucesso", id);
             return ResponseEntity.ok().build();
         }
