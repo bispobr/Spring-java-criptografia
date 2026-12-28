@@ -11,6 +11,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -29,6 +31,12 @@ class DadosSensivelServiceTest {
 
     @Mock
     private DadosSensivelMapper mapper;
+
+    @Mock
+    private CacheManager cacheManager;
+
+    @Mock
+    private Cache cache;
 
     @InjectMocks
     private DadosSensivelService service;
@@ -110,9 +118,13 @@ class DadosSensivelServiceTest {
         Long id = 1L;
         when(repository.findById(id)).thenReturn(Optional.of(
                 new DadosSensivel(id, "123", "tok", new BigDecimal("10.00"))));
+        when(cacheManager.getCache("dados")).thenReturn(cache);
+
         ResponseEntity<Void> response = service.excluirById(id);
+
         assertEquals(HttpStatus.OK, response.getStatusCode());
         verify(repository).deleteById(id);
+        verify(cache).evict(id);
     }
 
     @Test
@@ -121,5 +133,6 @@ class DadosSensivelServiceTest {
         ResponseEntity<Void> response = service.excluirById(999L);
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         verify(repository, never()).deleteById(any());
+        verifyNoInteractions(cacheManager);
     }
 }
