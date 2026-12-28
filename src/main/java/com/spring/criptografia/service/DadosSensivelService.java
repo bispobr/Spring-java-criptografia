@@ -78,19 +78,31 @@ public class DadosSensivelService {
         Optional<DadosSensivel> dados = dadosSensivelRepositoty.findById(id);
         if (dados.isPresent()) {
             dadosSensivelRepositoty.deleteById(id);
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    Cache cache = cacheManager.getCache("dados");
-                    if (cache != null) {
-                        cache.evict(id);
-                    }
-                }
-            });
+            invalidarCacheAposCommit(id);
             log.info("Dados de id {} removidos com sucesso", id);
             return ResponseEntity.ok().build();
         }
         log.info("Dados de id {} não encontrados", id);
         return ResponseEntity.notFound().build();
+    }
+
+    private void invalidarCacheAposCommit(Long id) {
+        Runnable invalidar = () -> {
+            Cache cache = cacheManager.getCache("dados");
+            if (cache != null) {
+                cache.evict(id);
+            }
+        };
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    invalidar.run();
+                }
+            });
+        } else {
+            invalidar.run();
+        }
     }
 }
