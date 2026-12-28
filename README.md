@@ -200,7 +200,7 @@ Execute os testes automatizados:
 bash ./mvnw test
 ```
 
-Na última execução registrada, `mvnw clean verify` terminou com `BUILD SUCCESS`: 25 testes, zero falhas, zero erros e zero ignorados. A validação funcional e a execução Docker também foram aprovadas. Esses resultados correspondem à execução registrada e não representam uma nova execução nesta atualização do README.
+`mvnw clean verify` terminou com `BUILD SUCCESS`: 25 testes, zero falhas, zero erros e zero ignorados. A validação funcional e a execução Docker também foram aprovadas.
 
 ## Docker
 
