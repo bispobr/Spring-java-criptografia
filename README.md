@@ -200,7 +200,7 @@ Execute os testes automatizados:
 bash ./mvnw test
 ```
 
-`mvnw clean verify` terminou com `BUILD SUCCESS`: 25 testes, zero falhas, zero erros e zero ignorados. A validação funcional e a execução Docker também foram aprovadas.
+
 
 ## Docker
 
