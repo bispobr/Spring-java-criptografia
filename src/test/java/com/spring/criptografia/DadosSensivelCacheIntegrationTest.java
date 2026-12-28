@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -59,8 +60,10 @@ class DadosSensivelCacheIntegrationTest {
                 .andReturn();
 
         JsonNode response = objectMapper.readTree(postResult.getResponse().getContentAsString());
-        long id = response.path("id").asLong();
         assertNotNull(response.get("id"), "A resposta do POST deve conter o identificador.");
+        assertTrue(response.get("id").isIntegralNumber(), "O identificador deve ser inteiro.");
+        long id = response.get("id").asLong();
+        assertTrue(id > 0, "O identificador deve ser positivo.");
 
         Cache cache = cacheManager.getCache("dados");
         assertNotNull(cache);
