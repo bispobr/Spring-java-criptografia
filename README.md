@@ -1,57 +1,106 @@
-# Spring Java - Criptografia
+# Spring Java — Criptografia
 
-API REST didática desenvolvida com Java e Spring Boot para demonstrar persistência de dados e criptografia de campos sensíveis.
+[![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
+[![Spring Boot 3.4.3](https://img.shields.io/badge/Spring_Boot-3.4.3-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Maven](https://img.shields.io/badge/Maven-Wrapper-C71A36?logo=apachemaven&logoColor=white)](https://maven.apache.org/)
+[![Docker](https://img.shields.io/badge/Docker-Supported-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+
+API REST desenvolvida com Java 21 e Spring Boot 3.4.3, com operações CRUD, persistência com JPA/H2 e proteção de campos sensíveis por criptografia autenticada AES-GCM.
+
+A aplicação não implementa autenticação ou autorização. Seu uso em ambientes expostos requer controles adicionais de segurança.
 
 ## Funcionalidades
 
-* Cadastro, consulta, atualização e exclusão de dados sensíveis
-* Criptografia autenticada de campos sensíveis durante a persistência
-* Documentação da API com Swagger/OpenAPI
-* Monitoramento com Spring Boot Actuator
-* Métricas da aplicação
+- Cadastro, consulta, atualização e exclusão de registros sensíveis.
+- Criptografia dos campos sensíveis antes da persistência e recuperação dos valores pela API.
+- Validação dos dados de entrada com Jakarta Bean Validation.
+- Persistência relacional com Spring Data JPA e H2.
+- Versionamento do schema com Flyway.
+- Documentação interativa da API com Swagger/OpenAPI.
+- Verificação de saúde e métricas com Spring Boot Actuator.
+- Cache de consultas por identificador, com atualização e invalidação associadas às operações de escrita.
 
 ## Tecnologias
 
-* Java 21
-* Spring Boot
-* Spring Web e Spring Data JPA
-* H2 Database
-* Flyway
-* Spring Boot Actuator
-* Springdoc OpenAPI
-* Maven
-* Docker
+| Tecnologia | Utilização |
+| --- | --- |
+| Java 21 | Linguagem e runtime |
+| Spring Boot 3.4.3 | Framework da aplicação |
+| Spring Web | API REST |
+| Spring Data JPA / Hibernate | Persistência e mapeamento objeto-relacional |
+| H2 Database | Banco relacional em memória na configuração padrão |
+| Flyway | Migrações versionadas do schema |
+| AES-GCM | Criptografia autenticada dos campos sensíveis |
+| Jakarta Validation | Validação dos dados de entrada |
+| Spring Boot Actuator | Saúde e métricas |
+| Springdoc OpenAPI | Documentação Swagger/OpenAPI |
+| Maven Wrapper | Build e execução |
+| Docker | Empacotamento em container |
 
-## Requisitos
+## Arquitetura
 
-* Java 21
-* Maven (ou Maven Wrapper)
-* OpenSSL para gerar a chave de criptografia
-* Docker (opcional)
+A aplicação segue uma organização em camadas. O controller recebe as requisições HTTP e delega as operações ao serviço; o serviço concentra as regras de aplicação, utiliza o repositório JPA para acesso aos dados e trabalha com DTOs para entrada e saída.
+
+```text
+Cliente HTTP
+    |
+    v
+DadosSensivelController
+    |
+    v
+DadosSensivelService
+    |                  |
+    v                  v
+Mapper / DTOs     Repositório JPA
+                       |
+                       v
+                   Banco H2
+```
+
+A proteção criptográfica é aplicada aos campos sensíveis no fluxo de persistência. A chave é fornecida externamente pela variável `APP_CRYPTO_KEY`.
+
+## Pré-requisitos
+
+- JDK 21.
+- Maven Wrapper (incluído no repositório).
+- OpenSSL para gerar uma chave de criptografia.
+- Docker, somente se desejar executar a aplicação em container.
 
 ## Configuração
 
-A aplicação utiliza H2 Database em memória. Os campos sensíveis são protegidos com AES-GCM e dependem de uma chave externa, fornecida pela variável de ambiente `APP_CRYPTO_KEY`.
+A configuração padrão utiliza H2 em memória:
 
-Gere uma chave AES-256 em Base64:
+- URL JDBC: `jdbc:h2:mem:testdb`.
+- Console H2: habilitado em `/h2-console`.
+- Porta HTTP padrão: `8080`.
+- Chave criptográfica: variável de ambiente `APP_CRYPTO_KEY`.
+
+Gere uma chave AES-256 aleatória, codificada em Base64:
 
 ```bash
 export APP_CRYPTO_KEY="$(openssl rand -base64 32)"
 ```
 
-Mantenha o mesmo valor da chave entre reinicializações quando precisar descriptografar dados persistidos. Não versione, publique ou registre essa chave em arquivos do projeto ou logs. A aplicação não inicia se a chave estiver ausente ou inválida.
+No PowerShell:
 
-Principais configurações:
+```powershell
+$env:APP_CRYPTO_KEY = (openssl rand -base64 32).Trim()
+```
 
-| Propriedade | Descrição |
+A aplicação espera uma chave Base64 correspondente a 32 bytes. Preserve a mesma chave quando precisar descriptografar dados que tenham sido mantidos em um armazenamento persistente. **A configuração padrão usa H2 em memória: os registros desse banco são perdidos quando a aplicação é encerrada.** Manter a chave não torna os dados do H2 em memória persistentes.
+
+### Principais propriedades
+
+| Propriedade / variável | Finalidade |
 | --- | --- |
-| `spring.datasource.url` | URL do banco H2 em memória |
+| `spring.datasource.url` | URL JDBC do banco H2 |
 | `spring.h2.console.enabled` | Habilita o console do H2 |
 | `spring.h2.console.path` | Caminho do console do H2 |
-| `spring.jpa.hibernate.ddl-auto` | Estratégia de atualização do schema |
-| `APP_CRYPTO_KEY` | Chave AES-256 em Base64, fornecida externamente |
+| `spring.jpa.hibernate.ddl-auto` | Estratégia de gerenciamento do schema pelo Hibernate |
+| `app.crypto.key` / `APP_CRYPTO_KEY` | Chave AES-256 em Base64, fornecida externamente |
+| `management.endpoints.web.exposure.include` | Endpoints Actuator expostos; a configuração atual inclui `health` e `metrics` |
 
-## Executando o projeto
+## Obter e executar
 
 Clone o repositório:
 
@@ -60,68 +109,126 @@ git clone https://github.com/bispobr/Spring-java-criptografia.git
 cd Spring-java-criptografia
 ```
 
-Configure a chave conforme a seção anterior e execute com Maven:
+Configure `APP_CRYPTO_KEY` conforme a seção anterior e inicie a aplicação:
+
+Linux/macOS:
 
 ```bash
 bash ./mvnw spring-boot:run
 ```
 
-No Windows:
+Windows:
 
 ```powershell
-mvnw.cmd spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
-A API estará disponível em `http://localhost:8080`.
+A API ficará disponível em `http://localhost:8080`.
 
-## API
+## API REST
 
-| Operação | Endpoint |
-| --- | --- |
-| Cadastrar dados sensíveis | `POST /dados-sensivel` |
-| Listar dados | `GET /dados-sensivel` |
-| Consultar por identificador | `GET /dados-sensivel/{id}` |
-| Atualizar dados | `PUT /dados-sensivel/{id}` |
-| Excluir dados | `DELETE /dados-sensivel/{id}` |
+Todos os endpoints utilizam o prefixo `/dados-sensivel`.
 
-Os detalhes dos contratos de entrada e saída podem ser consultados na documentação OpenAPI.
+| Método | Endpoint | Descrição | Respostas principais |
+| --- | --- | --- | --- |
+| POST | `/dados-sensivel` | Cadastra um registro | `201 Created`; `400 Bad Request` para entrada inválida |
+| GET | `/dados-sensivel` | Lista os registros | `200 OK` |
+| GET | `/dados-sensivel/{id}` | Consulta um registro | `200 OK`; `404 Not Found` |
+| PUT | `/dados-sensivel/{id}` | Atualiza um registro | `200 OK`; `404 Not Found`; `400 Bad Request` para entrada inválida |
+| DELETE | `/dados-sensivel/{id}` | Exclui um registro | `200 OK`; `404 Not Found` quando não localizado |
 
-## Swagger / OpenAPI
+### Corpo da requisição
 
-Com a aplicação em execução, acesse `http://localhost:8080/swagger-ui/index.html`.
+POST e PUT recebem um objeto JSON com os seguintes campos:
 
-## H2 Console
+| Campo | Tipo | Regra de validação |
+| --- | --- | --- |
+| `usuarioDocumento` | string | Obrigatório, não pode ser vazio e aceita até 353 caracteres |
+| `creditoCardToken` | string | Obrigatório, não pode ser vazio e aceita até 353 caracteres |
+| `valor` | number | Obrigatório, maior ou igual a zero, até 17 dígitos inteiros e 2 casas decimais |
 
-O console do H2 está disponível em `http://localhost:8080/h2-console`.
+Exemplo de cadastro com valores inteiramente fictícios:
 
-## Actuator
+```http
+POST /dados-sensivel
+Content-Type: application/json
+```
 
-* Saúde: `http://localhost:8080/actuator/health`
-* Métricas: `http://localhost:8080/actuator/metrics`
+```json
+{
+  "usuarioDocumento": "DOC-SINTETICO-0001",
+  "creditoCardToken": "TOKEN-FICTICIO-ABC123",
+  "valor": 125.50
+}
+```
+
+### Exemplo de resposta
+
+O DTO de resposta contém o identificador e os mesmos três campos de negócio:
+
+```json
+{
+  "id": 1,
+  "usuarioDocumento": "DOC-SINTETICO-0001",
+  "creditoCardToken": "TOKEN-FICTICIO-ABC123",
+  "valor": 125.50
+}
+```
+
+O identificador é gerado pela persistência; o valor `1` acima é apenas ilustrativo. A resposta de DELETE não possui corpo. Para um identificador inexistente, a consulta e a atualização retornam `404`; a validação de entrada inválida retorna `400`.
+
+## Documentação interativa
+
+Com a aplicação em execução:
+
+- Swagger UI: [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
+- Especificação OpenAPI: [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
+
+## Console H2 e observabilidade
+
+- Console H2: [http://localhost:8080/h2-console](http://localhost:8080/h2-console)
+- Saúde Actuator: [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health)
+- Métricas Actuator: [http://localhost:8080/actuator/metrics](http://localhost:8080/actuator/metrics)
+
+O endpoint de saúde apresenta o estado de saúde sem detalhes (show-details=never). A configuração padrão expõe os endpoints Actuator `health` e `metrics`; isso não representa uma configuração de observabilidade ou segurança pronta para produção.
+
+## Testes
+
+Execute os testes automatizados:
+
+```bash
+bash ./mvnw test
+```
+
+
 
 ## Docker
 
-Gere o artefato e a imagem:
+O Dockerfile utiliza a imagem base `eclipse-temurin:21-jre` e espera encontrar o JAR gerado pelo Maven em `target/criptografia-0.0.1-SNAPSHOT.jar`.
+
+Gere o artefato e construa a imagem:
 
 ```bash
 bash ./mvnw clean package
 docker build -t criptografia .
 ```
 
-Execute o container repassando a chave por variável de ambiente:
+Execute o container fornecendo a chave por variável de ambiente:
 
 ```bash
-docker run -p 8080:8080 -e APP_CRYPTO_KEY="$APP_CRYPTO_KEY" criptografia
+docker run --rm -p 8080:8080 -e APP_CRYPTO_KEY="$APP_CRYPTO_KEY" criptografia
 ```
 
-## Testes
+O container expõe a porta `8080`. O comando pressupõe que `APP_CRYPTO_KEY` já esteja definida no ambiente do host.
 
-Execute os testes com:
+## Limitações e segurança
 
-```bash
-bash ./mvnw test
-```
+- A aplicação não implementa autenticação ou autorização.
+- H2 em memória é utilizado na configuração padrão; os dados não sobrevivem ao encerramento da aplicação.
+- O console H2 e os endpoints Actuator configurados devem ser avaliados e protegidos antes de qualquer exposição fora de ambiente local.
+- A chave criptográfica é uma configuração externa obrigatória e deve ser gerenciada por mecanismo seguro de segredos.
+- A validação realizada não constitui certificação de segurança nem recomendação de uso em produção.
 
 ## Status
 
-Projeto de estudo para praticar APIs REST com Spring Boot, persistência com JPA/H2 e criptografia autenticada de dados. Não oferece autenticação ou autorização e não deve ser utilizado como serviço de produção sem controles adicionais de segurança.
+API REST com Spring Boot, persistência relacional e criptografia autenticada de dados sensíveis.
