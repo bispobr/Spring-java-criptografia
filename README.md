@@ -79,7 +79,7 @@ export APP_CRYPTO_KEY="$(openssl rand -base64 32)"
 No PowerShell:
 
 ```powershell
-$env:APP_CRYPTO_KEY = [Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
+$env:APP_CRYPTO_KEY = (openssl rand -base64 32).Trim()
 ```
 
 A aplicação espera uma chave Base64 correspondente a 32 bytes. Preserve a mesma chave quando precisar descriptografar dados que tenham sido mantidos em um armazenamento persistente. **A configuração padrão usa H2 em memória: os registros desse banco são perdidos quando a aplicação é encerrada.** Manter a chave não torna os dados do H2 em memória persistentes.
