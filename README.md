@@ -5,9 +5,9 @@
 [![Maven](https://img.shields.io/badge/Maven-Wrapper-C71A36?logo=apachemaven&logoColor=white)](https://maven.apache.org/)
 [![Docker](https://img.shields.io/badge/Docker-Supported-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 
-API REST didática desenvolvida com Java 21 e Spring Boot 3.4.3 para demonstrar operações CRUD, persistência com JPA/H2 e proteção de campos sensíveis com criptografia autenticada AES-GCM.
+API REST desenvolvida com Java 21 e Spring Boot 3.4.3, com operações CRUD, persistência com JPA/H2 e proteção de campos sensíveis por criptografia autenticada AES-GCM.
 
-O projeto é voltado a estudo. Não oferece autenticação ou autorização e não deve ser utilizado como serviço de produção sem controles adicionais de segurança.
+A aplicação não implementa autenticação ou autorização. Seu uso em ambientes expostos requer controles adicionais de segurança.
 
 ## Funcionalidades
 
@@ -57,7 +57,7 @@ Mapper / DTOs     Repositório JPA
                    Banco H2
 ```
 
-A proteção criptográfica é aplicada aos campos sensíveis no fluxo de persistência. A chave é fornecida externamente por `APP_CRYPTO_KEY`; não deve ser armazenada no código-fonte, versionada ou registrada em logs.
+A proteção criptográfica é aplicada aos campos sensíveis no fluxo de persistência. A chave é fornecida externamente pela variável `APP_CRYPTO_KEY`.
 
 ## Pré-requisitos
 
@@ -88,8 +88,6 @@ $env:APP_CRYPTO_KEY = (openssl rand -base64 32).Trim()
 ```
 
 A aplicação espera uma chave Base64 correspondente a 32 bytes. Preserve a mesma chave quando precisar descriptografar dados que tenham sido mantidos em um armazenamento persistente. **A configuração padrão usa H2 em memória: os registros desse banco são perdidos quando a aplicação é encerrada.** Manter a chave não torna os dados do H2 em memória persistentes.
-
-Nunca publique a chave, inclua-a em commits ou a exponha em logs. Não utilize dados reais ou credenciais nos exemplos e testes.
 
 ### Principais propriedades
 
@@ -202,9 +200,7 @@ Execute os testes automatizados:
 bash ./mvnw test
 ```
 
-A Etapa 06 foi concluída e aprovada em 28/12/2026. Na execução final registrada, `mvnw clean verify` terminou com `BUILD SUCCESS`: 25 testes, zero falhas, zero erros e zero ignorados. A validação funcional e a execução Docker também foram aprovadas; o relatório de validação do repositório de governança contém o detalhamento das evidências.
-
-Este resultado é uma evidência da execução registrada na Etapa 06, não uma garantia de que testes tenham sido executados no momento desta revisão documental.
+Na última execução registrada, `mvnw clean verify` terminou com `BUILD SUCCESS`: 25 testes, zero falhas, zero erros e zero ignorados. A validação funcional e a execução Docker também foram aprovadas. Esses resultados correspondem à execução registrada e não representam uma nova execução nesta atualização do README.
 
 ## Docker
 
@@ -227,13 +223,12 @@ O container expõe a porta `8080`. O comando pressupõe que `APP_CRYPTO_KEY` já
 
 ## Limitações e segurança
 
-- Projeto didático, sem autenticação ou autorização.
+- A aplicação não implementa autenticação ou autorização.
 - H2 em memória é utilizado na configuração padrão; os dados não sobrevivem ao encerramento da aplicação.
 - O console H2 e os endpoints Actuator configurados devem ser avaliados e protegidos antes de qualquer exposição fora de ambiente local.
 - A chave criptográfica é uma configuração externa obrigatória e deve ser gerenciada por mecanismo seguro de segredos.
-- Os exemplos deste README utilizam exclusivamente valores fictícios. Não envie documentos, dados de cartão, tokens reais ou outras informações pessoais.
 - A validação realizada não constitui certificação de segurança nem recomendação de uso em produção.
 
 ## Status
 
-Projeto de estudo para demonstrar uma API REST com Spring Boot, persistência relacional e criptografia autenticada de dados sensíveis.
+API REST com Spring Boot, persistência relacional e criptografia autenticada de dados sensíveis.
